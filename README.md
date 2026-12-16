@@ -4,7 +4,7 @@
 
 [Experiment guide](results/README.md) · [Model](src/model.py) · [Ranking](src/ranking.py) · [Packing](src/packing.py) · [Quick check](#quick-check)
 
-In [Lottery Tickets as Dense Networks](https://github.com/MaTichy/lottery-tickets-as-dense-networks-portfolio), I removed masked rows and columns from a pruned vision transformer without changing any of its 3,925 Imagenette predictions. Could I pack a pruned language model in the same way? And would its surviving weights give it a head start when trained from their original initialization?
+In [Lottery Tickets as Dense Networks](https://github.com/MaTichy/lottery-tickets-as-dense-networks), I removed masked rows and columns from a pruned vision transformer without changing any of its 3,925 Imagenette predictions. Could I pack a pruned language model in the same way? And would its surviving weights give it a head start when trained from their original initialization?
 
 I chose [Tiny Shakespeare](https://github.com/karpathy/char-rnn/tree/master/data/tinyshakespeare) for a **proof of concept**. I could cover the entire training split each epoch and repeat the comparisons across initializations before committing to larger, more expensive language models.
 
@@ -176,4 +176,4 @@ python -m unittest discover -s tests -v
 
 ---
 
-[01 · Bachelor’s thesis](https://github.com/MaTichy/harnessing-the-power-of-pruning-and-learnable-activations-in-transformer-networks-portfolio)  ·  [02 · Lottery Tickets as Dense Networks](https://github.com/MaTichy/lottery-tickets-as-dense-networks-portfolio)  ·  **03 · Language pruning**
+[01 · Bachelor’s thesis](https://github.com/MaTichy/harnessing-the-power-of-pruning-and-learnable-activations-in-transformer-networks)  ·  [02 · Lottery Tickets as Dense Networks](https://github.com/MaTichy/lottery-tickets-as-dense-networks)  ·  **03 · Language pruning**
