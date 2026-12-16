@@ -147,7 +147,9 @@ Among the rewound models, changing only the final position table reversed the L1
 
 Taylor with continued training had the lowest validation loss on all three seeds. Mean BPC rose from 2.0984 to 3.9663 at cut three, then recovered to 2.1883 after ten epochs. Packing preserved every top prediction across [21 new checks](results/packing.csv).
 
-![Validation BPC recovery curves beginning at epoch 1 after the final cut. Lower values indicate better next-character predictions.](assets/recovery.png)
+![Full and late-training panels show mean validation bits per character across seeds 42 to 44, with shaded minimum to maximum ranges. Continued training recovers faster than rewinding for L1 and Taylor.](assets/recovery.svg)
+
+[View the plotting script](figures/plot.py)
 
 The two Taylor runs for each seed made the same first cut. As training diverged, later cuts changed. By the third cut, the two models shared just [24.7% of the surviving parameter locations](results/overlap.csv) on average. Both the learned values and the selected connections differed.
 
