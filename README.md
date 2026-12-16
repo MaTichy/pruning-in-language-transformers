@@ -1,0 +1,179 @@
+# Pruning in Language Transformers
+
+**03 / 03** · Tiny Shakespeare · Independent study · December 2026
+
+[Experiment guide](results/README.md) · [Model](src/model.py) · [Ranking](src/ranking.py) · [Packing](src/packing.py) · [Quick check](#quick-check)
+
+In [Lottery Tickets as Dense Networks](https://github.com/MaTichy/lottery-tickets-as-dense-networks-portfolio), I removed masked rows and columns from a pruned vision transformer without changing any of its 3,925 Imagenette predictions. Could I pack a pruned language model in the same way? And would its surviving weights give it a head start when trained from their original initialization?
+
+I chose [Tiny Shakespeare](https://github.com/karpathy/char-rnn/tree/master/data/tinyshakespeare) for a **proof of concept**. I could cover the entire training split each epoch and repeat the comparisons across initializations before committing to larger, more expensive language models.
+
+I trained a causal transformer to predict the next character using six blocks, eight attention heads and 128 characters of context. I report loss in **bits per character (BPC)**. Lower BPC means the model assigned more probability to the correct next character.
+
+## Would packing preserve next-character predictions?
+
+I started with seed 42 and a shared learnable rational activation. I made three cuts to feed-forward network (FFN) neurons and attention coordinates, keeping connected groups paired. After each cut, I rewound all surviving trainable values to their original initialization and trained for ten epochs. After the third recovery, I packed the network by removing disabled rows and columns.
+
+| Seed 42 | Parameters | Validation BPC | Test BPC | Test accuracy |
+| :--- | ---: | ---: | ---: | ---: |
+| Dense · 35 epochs | 12,672,073 | 2.4793 | 2.6431 | 47.75% |
+| Masked · after round 3 | 12,672,073 | 3.1381 | 3.1689 | 35.36% |
+| Packed · before further training | 3,480,895 | 3.1381 | 3.1689 | 35.36% |
+| Packed · 80 more epochs | 3,480,895 | 2.3951 | 2.5737 | 48.22% |
+
+The masked and packed models agreed on the next character at **all 55,769 validation positions**. Their maximum absolute logit difference was `2.96e-5`. The compact model trained for another 80 epochs, so its lower final test loss included extra training. Did the surviving starting values help, or was the compact architecture enough?
+
+[Pilot measurements](results/earlier/pilot.csv) · [Packing and reload checks](results/packing.csv)
+
+## Did the selected network learn faster?
+
+I started a new series with GELU, dropout and AdamW. I ranked connected rows and columns by the product of their L1 norms. The L1 and random subsets inherited values at different locations from the same untrained parent. I also trained a fresh model at the compact width. I trained each model for 90 epochs and selected checkpoints by validation loss.
+
+**12.67M dense parameters · 3.48M per compact model**
+
+| GELU · seed 42 parent | Best epoch | Validation BPC | Test BPC | Test accuracy | Seconds to 2.2 validation BPC |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| D · Dense parent | 20 | 2.0912 | 2.3384 | 53.69% | 58.9 |
+| A · L1 selection | 78 | 2.1025 | 2.3836 | 53.73% | 79.7 |
+| B · Fresh compact | 87 | 2.0970 | 2.3541 | 53.92% | 85.6 |
+| C · Random subset | 81 | 2.0965 | 2.3722 | 53.99% | 79.4 |
+
+The selected model ran faster per epoch. Even excluding mask discovery, it took 79.7 seconds to reach 2.2 validation BPC, compared with 58.9 for the dense model. All three compact models finished close together. Would survivor selection matter more with less capacity?
+
+## How small could I make the model?
+
+I kept the residual stream at 512 channels across all six blocks and changed only feed-forward and attention widths. At 2.63M parameters, all three compact models stayed within my chosen tolerance of 0.05 validation BPC above the dense parent. At 1.79M, none did.
+
+**Best validation BPC · 90 training epochs · Peak allocated tensor memory**
+
+| Parameters | A · L1 | B · Fresh | C · Random | A · 90 epochs (s) | A · Peak (MiB) |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| 3,480,887 | 2.1025 | 2.0970 | 2.0965 | 275.4 | 346.9 |
+| 2,632,955 | 2.1244 | 2.1139 | 2.1154 | 252.4 | 321.5 |
+| 1,785,023 | 2.1620 | 2.1567 | 2.1659 | 245.9 | 293.9 |
+| 930,941 | 2.3316 | 2.3382 | 2.3331 | 224.3 | 262.5 |
+| 506,975 | 2.5104 | 2.5279 | 2.5159 | 278.5 | 365.7 |
+
+The 0.51M model used more memory and trained more slowly than the 0.93M model. [A follow-up](results/README.md#attention-and-memory) traced this to four coordinates per head triggering a less efficient attention implementation on the RTX A4000.
+
+At 0.93M parameters, each block had only ten feed-forward units left. Narrowing the 512-wide residual stream consistently across blocks hurt by itself, but using the freed parameters to widen feed-forward layers helped every initialization.
+
+[Capacity sweep](results/earlier/capacity.csv) · [Residual width and hardware measurements](results/README.md#residual-width)
+
+### How should I divide a fixed parameter budget?
+
+In Experiment 1, I held eight heads at eight coordinates each and varied residual and feed-forward widths. I trained three fresh models from scratch with seed 42, each near 0.93M parameters. I chose **168 residual channels and 320 feed-forward units** for the next comparisons because this model had the lowest validation loss of the three.
+
+| Residual channels | FFN units | Parameters | Best validation BPC |
+| :--- | ---: | ---: | ---: |
+| 96 | 664 | 931,985 | 2.1549 |
+| 128 | 464 | 932,897 | 2.1481 |
+| 168 | 320 | 932,369 | **2.1411** |
+
+[Experiment 1 · Widths](results/widths.csv) · [How the channels stay aligned](results/README.md#residual-width)
+
+## Did original values or selected connections matter?
+
+In Experiment 2, I used the same 932,369-parameter shape with three independent parent seeds, 42 through 44. I held the L1-selected locations and positional columns fixed and replaced the original values with entries from an independently initialized full-width model. For each model, I took the best validation BPC over 90 final epochs per seed and averaged those three scores.
+
+| Starting weights | Seed 42 | Seed 43 | Seed 44 | Mean BPC |
+| :--- | ---: | ---: | ---: | ---: |
+| A · L1, original values | 2.1576 | 2.1342 | 2.1334 | 2.1417 |
+| A-new · Same indices, replacement values | 2.1608 | 2.1439 | 2.1622 | 2.1556 |
+| B · Fresh compact | 2.1420 | 2.1487 | 2.1429 | 2.1445 |
+| C · Random subset, original values | 2.1258 | 2.1356 | 2.1426 | 2.1347 |
+
+Original values beat replacements on all three seeds. The random subset had the lowest mean, but won on only one seed.
+
+[Experiment 2 · Starting values and seeds](results/initializations.csv)
+
+## How did positional information affect the result?
+
+Changing residual channels also changed the frequencies in the sinusoidal positional encoding. Should I inherit the selected sine and cosine columns from the original table, or generate a common table at the compact width?
+
+In Experiment 3, I compared L1 and random residual masks, keeping feed-forward and attention groups fixed within each pair. Changing only the positional table reversed the winner in all six comparisons across one-shot and iterative selection with three seeds each.
+
+In Experiment 4, I used random residuals with inherited positions and swapped attention and feed-forward choices separately. Across matched swaps, random attention reduced best validation BPC by 0.00656 on average, and random feed-forward selection by 0.00009.
+
+Experiments 5 and 6 kept one-shot L1 masks and starting values identical. Regenerating the table lowered mean BPC from **2.1525 to 2.1375**. The advantage persisted when I shuffled both sets of frequency pairs. Replacing twelve frequency pairs to fill a gap in the spectrum did worse than replacing twelve pairs within the high-frequency band.
+
+In Experiment 7, I returned to the attention comparison with the regenerated table.
+
+**Mean best validation BPC · Random residual channels and L1-selected feed-forward neurons**
+
+| Position table | L1 attention | Random attention |
+| :--- | ---: | ---: |
+| Inherited · Experiment 4 | 2.1413 | **2.1357** |
+| Regenerated · Experiment 7 | **2.1386** | 2.1455 |
+
+Random attention won with inherited positions on every seed. L1-selected attention won with regenerated positions on every seed.
+
+[Experiments 3–7 · Residual channels, attention and positional frequencies](results/README.md#positional-encoding)
+
+## Which pruning rule worked best after rewinding?
+
+In Experiments 8 and 9, I rewound after each cut and used a common regenerated position table for final training. I compared [paired L1](src/ranking.py) with first-order Taylor scoring, which estimates loss sensitivity to weakening each group using all training windows. Taylor gave the lowest mean BPC immediately after each cut.
+
+**Mean best validation BPC after training · Regenerated final positions**
+
+| Cuts 1 and 2 | Cut 3 | Mean best validation BPC |
+| :--- | :--- | ---: |
+| L1 | L1 | **2.1380** |
+| Taylor | L1 | 2.1428 |
+| L1 | Taylor | 2.1458 |
+| Taylor | Taylor | 2.1460 |
+| Random | Random | 2.1486 |
+| Fresh compact | No pruning | 2.1445 |
+
+L1 throughout gave the lowest mean loss and won on all three seeds, even after I tried two hybrid schedules that switched methods after cut two. Was rewinding discarding precisely what Taylor protected?
+
+[Experiments 8–9 · Scores after each cut and after recovery](results/README.md#ranking-and-rewinding)
+
+## What happens if I keep the trained weights?
+
+In Experiment 10, I compared rewinding all surviving weights after each cut with keeping their trained values. Both approaches restarted AdamW. I inherited the surviving position columns in all four cases.
+
+![Causal attention and paired residual channels feed three pruning rounds. L1 or Taylor selects groups, followed by rewinding or continued training with a fresh optimizer.](assets/architecture.svg)
+
+**Mean best validation BPC · Experiments 8–10**
+
+| Final positions | Training after cuts | L1 | Taylor |
+| :--- | :--- | ---: | ---: |
+| Regenerated | Rewind | **2.1380** | 2.1460 |
+| Inherited | Rewind | 2.1417 | **2.1201** |
+| Inherited | Continue | 2.0533 | **2.0367** |
+
+Among the rewound models, changing only the final position table reversed the L1 versus Taylor ranking on all three seeds. Within each method, the final masks and initialization stayed the same across position settings. I did not test continuation with regenerated positions.
+
+Taylor with continued training had the lowest validation loss on all three seeds. Mean BPC rose from 2.0984 to 3.9663 at cut three, then recovered to 2.1883 after ten epochs. Packing preserved every top prediction across [21 new checks](results/packing.csv).
+
+![Validation BPC recovery curves beginning at epoch 1 after the final cut. Lower values indicate better next-character predictions.](assets/recovery.png)
+
+The two Taylor runs for each seed made the same first cut. As training diverged, later cuts changed. By the third cut, the two models shared just [24.7% of the surviving parameter locations](results/overlap.csv) on average. Both the learned values and the selected connections differed.
+
+Taylor continuation matched the dense parent’s BPC six epochs earlier than L1 on every seed. Including scoring and earlier training, L1 continuation was faster overall with a trained parent available (**127.3 vs 146.1 seconds**).
+
+[Experiment 10 · Schedule, overlap and timings](results/README.md#experiment-10) · [Per-seed results](results/summary.csv) · [All 1,320 epochs](results/epochs.csv)
+
+## What transferred, and what remains open before scaling?
+
+On Tiny Shakespeare, paired pruning and dense packing worked at 932,369 parameters, **92.64% fewer** than the original 12,672,065. Original starting values helped when I held the mask fixed. The best result came from retaining learned weights. These measurements do not establish a faster-training winning ticket.
+
+The final comparison used three seeds and the same validation split throughout. The models had different training budgets. The dense reference averaged **2.0981 validation BPC** at epoch 20. I collected no test scores for Experiment 10.
+
+Before claiming transfer to larger models, I would evaluate independently on a larger corpus under matched compute, count discovery and scoring costs, and include direct compact and random controls.
+
+## Quick check
+
+The CPU tests [recompute the final validation means](tests/test_results.py) and [compare masked and packed logits](tests/test_pruning.py) on synthetic tokens. They run without training or downloading checkpoints.
+
+Python 3.10+ · CPU · [PyTorch](requirements.txt)
+
+```sh
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+```
+
+---
+
+[01 · Bachelor’s thesis](https://github.com/MaTichy/harnessing-the-power-of-pruning-and-learnable-activations-in-transformer-networks-portfolio)  ·  [02 · Lottery Tickets as Dense Networks](https://github.com/MaTichy/lottery-tickets-as-dense-networks-portfolio)  ·  **03 · Language pruning**
