@@ -1,4 +1,4 @@
-"""Run a trained INT8 model locally with the PyTorch x86 CPU engine."""
+"""Run the packed INT4 release or the static INT8 export on CPU."""
 
 import argparse
 import hashlib
@@ -8,23 +8,25 @@ from pathlib import Path
 
 import torch
 
-from benchmarks import cpu
+from benchmarks import cpu, precision
 
-DIGEST = "519d79489b74ded9d93d46c02ef5c56fc19717e52051d1da3b9a20c4c76ca6ad"
-WEIGHTS = Path(__file__).with_name("int8.pt")
+INT4_SHA256 = "d60f692cf0c3e52ae1bdcad61d249c2641ec013bf7494247bf7938fa6ca8437b"
+INT8_SHA256 = "519d79489b74ded9d93d46c02ef5c56fc19717e52051d1da3b9a20c4c76ca6ad"
+WEIGHTS = Path(__file__).with_name("int4.pt")
 
 
 def load_model(path):
     if not path.is_file():
-        raise ValueError(
-            "Missing int8.pt. Extract the complete INT8 release or pass --weights PATH."
-        )
-    if hashlib.sha256(path.read_bytes()).hexdigest() != DIGEST:
-        raise ValueError("Unexpected INT8 file. Check its SHA-256 against the release.")
+        raise ValueError("Extract the INT4 release or pass --weights PATH to the exported state.")
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest == INT4_SHA256:
+        return precision.load(path, "int4"), "INT4 weights · FP32 inference"
+    if digest != INT8_SHA256:
+        raise ValueError("Unexpected weights. Check the SHA-256 against the documented exports.")
     if "x86" not in torch.backends.quantized.supported_engines:
-        raise ValueError("This demo requires a PyTorch CPU build with the x86 quantized engine.")
+        raise ValueError("The static INT8 export requires the x86 quantized engine.")
     torch.backends.quantized.engine = "x86"
-    return cpu.load_export(path, int8=True)
+    return cpu.load_export(path, int8=True), "Static INT8 · x86"
 
 
 @torch.inference_mode()
@@ -37,7 +39,7 @@ def benchmark(model, sample):
         model(sample)
         elapsed.append((time.perf_counter_ns() - start) / 1e6)
     print(
-        f"Eager INT8 · one 128-character window · {torch.get_num_threads()} threads · "
+        f"Eager CPU · one 128-character window · {torch.get_num_threads()} threads · "
         f"{statistics.median(elapsed):.2f} ms median over 40 forwards"
     )
 
@@ -60,7 +62,8 @@ def run(args):
     if args.length < 1:
         raise ValueError("Length must be positive")
     ids = encode(args.prompt)
-    model = load_model(args.weights)
+    model, mode = load_model(args.weights)
+    print(mode)
     generator = torch.Generator().manual_seed(args.seed)
     output = [args.prompt]
     for _ in range(args.length):
@@ -76,7 +79,12 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--weights", type=Path, default=WEIGHTS)
+    parser.add_argument(
+        "--weights",
+        type=Path,
+        default=WEIGHTS,
+        help="INT4 release state (default) or static INT8 export",
+    )
     parser.add_argument(
         "--benchmark", action="store_true", help="Time 40 eager forwards after 10 warmups"
     )

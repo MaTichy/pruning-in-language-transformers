@@ -71,7 +71,23 @@ class TestPrecision(unittest.TestCase):
                 abs(row["correct"] - p["quality"]["fp32"]["correct"]), row["changes"]
             )
             self.assertLessEqual(row["changes"], p["targets"])
-        self.assertIn(demo.DIGEST, (root.parent / "benchmarks/README.md").read_text())
+        notes = (root.parent / "benchmarks/README.md").read_text()
+        self.assertIn(demo.INT8_SHA256, notes)
+        self.assertIn(demo.INT4_SHA256, notes)
+
+    def test_release_uses_int4_loader(self):
+        from unittest.mock import patch
+
+        self.assertEqual(demo.WEIGHTS.name, "int4.pt")
+        with tempfile.TemporaryDirectory() as folder:
+            p = Path(folder) / "renamed.pt"
+            p.write_bytes(b"fixture")
+            digest = hashlib.sha256(p.read_bytes()).hexdigest()
+            with patch.object(demo, "INT4_SHA256", digest), patch.object(precision, "load") as load:
+                model, mode = demo.load_model(p)
+                load.assert_called_once_with(p, "int4")
+                self.assertIs(model, load.return_value)
+                self.assertIn("FP32", mode)
 
     def test_wrong_demo_file_rejected_before_loading(self):
         with tempfile.TemporaryDirectory() as folder:

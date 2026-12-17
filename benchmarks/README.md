@@ -77,9 +77,10 @@ python -m benchmarks.memory --folder checkpoints/cpu
 | Artifact | SHA-256 |
 | :--- | :--- |
 | Source checkpoint | `35fd52547fc134f18a5506d23a959b0008440527b76c3228bd780184fc62c4d2` |
-| INT8 demo state | `519d79489b74ded9d93d46c02ef5c56fc19717e52051d1da3b9a20c4c76ca6ad` |
+| INT4 release state | `d60f692cf0c3e52ae1bdcad61d249c2641ec013bf7494247bf7938fa6ca8437b` |
+| INT8 export | `519d79489b74ded9d93d46c02ef5c56fc19717e52051d1da3b9a20c4c76ca6ad` |
 
-To run the exported INT8 state on its own, place `int8.pt` from `shakespeare-int8-cpu.zip` at `checkpoints/cpu/int8.pt`.
+To run the static INT8 export from the reproduction step, use `checkpoints/cpu/int8.pt`.
 
 ```python
 import torch
@@ -101,6 +102,8 @@ python -m benchmarks.precision --checkpoint checkpoints/final_best.pt --data dat
 python -m figures.precision
 ```
 
-### Run the INT8 demo
+### Run the INT4 demo
 
-The optional `--benchmark` reports median eager latency over 40 forward passes after 10 warmups on four CPU threads. It times one fixed 128-character window, excluding generation. The demo checks the SHA-256 of `int8.pt` before loading its tensors. [Demo source](../demo.py)
+The [INT4 release](https://github.com/MaTichy/pruning-in-language-transformers/releases/tag/int4-v1) contains `shakespeare-int4-cpu.zip`. I packed linear weights at 4 bits in groups of 32 with a scale and zero point. The demo includes the trained state, model definition and loader, and unpacks weights once into FP32 for CPU inference.
+
+The `--benchmark` option measures median latency across 40 eager FP32 forward passes on four threads after ten warmups. It times one 128-character window, excluding generation. The [demo](../demo.py) checks the SHA-256 before loading. To run the archived static INT8 export on x86 instead, pass `--weights checkpoints/cpu/int8.pt`.

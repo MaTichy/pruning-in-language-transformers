@@ -216,16 +216,18 @@ python -m unittest discover -s tests -v
 
 ## Try the text generator
 
-INT8 demo · `shakespeare-int8-cpu.zip` · [Python source](demo.py)
+[Download the INT4 demo](https://github.com/MaTichy/pruning-in-language-transformers/releases/tag/int4-v1) · `shakespeare-int4-cpu.zip` · [Python source](demo.py)
 
-The ZIP includes the model definition, trained INT8 weights and loader. No training data or GPU is required. Extract the ZIP and open a terminal in the folder containing `demo.py`. Use Python 3.10+ and a PyTorch build with the **x86 CPU** engine.
+The ZIP includes the model definition, trained weights and loader. The loader unpacks the 4-bit linear weights once into FP32 for CPU inference. No GPU or training data is required.
+
+Extract the ZIP and run the provided commands in the directory containing `demo.py` using Python 3.10 or later and a CPU build of PyTorch.
 
 ```sh
 python -m pip install -r requirements.txt
 python demo.py --benchmark
 ```
 
-Run `python demo.py` to continue a line from `ROMEO:`. The model samples one character at a time from the [Tiny Shakespeare](https://github.com/karpathy/char-rnn/tree/master/data/tinyshakespeare) alphabet using up to 128 characters of context, temperature 0.8 and seed 42 by default. Try `python demo.py --prompt "JULIET:" --length 200 --seed 42`.
+The demo continues a prompt one character at a time using up to 128 characters of context and seed 42 by default. Run `python demo.py` to start with `ROMEO:`. Try `python demo.py --prompt "JULIET:" --length 200 --seed 42`.
 
 ---
 
