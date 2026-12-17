@@ -157,6 +157,32 @@ Taylor continuation matched the dense parent’s BPC six epochs earlier than L1 
 
 [Experiment 10 · Schedule, overlap and timings](results/README.md#experiment-10) · [Per-seed results](results/summary.csv) · [All 1,320 epochs](results/epochs.csv)
 
+## Did INT8 speed up the compressed language model?
+
+I took the seed-42 Taylor continuation model from Experiment 10, with inherited positions and the best validation score at epoch 87. Could the same final quantization step I tried on vision models also help here? I converted all 25 linear layers to static INT8 without further training.
+
+**932,369 parameters · Xeon Gold 5315Y · Four CPU threads · Median times per batch**
+
+| Measure | Compressed FP32 | Compressed INT8 |
+| :--- | ---: | ---: |
+| Saved model state (MB) | 3.85 | 1.23 |
+| Next-character accuracy | 57.65% | 57.49% |
+| Bits per character | 2.0354 | 2.0413 |
+| Eager · one 128-character window (ms) | 4.23 | 4.99 |
+| Frozen · one 128-character window (ms) | 3.27 | 2.88 |
+| Frozen · batch of eight (ms) | 17.13 | 15.36 |
+| Median peak process memory · eager (MiB) | 402.8 | 409.0 |
+
+For one window, INT8 was slower in eager execution. Freezing both models for inference reversed the result. INT8 delivered a **1.14× speedup** at batch one and **1.12×** at batch eight. These timings cover full windows. Generating one character at a time is a separate workload.
+
+![Median forward latency at four threads compares FP32 and INT8 in eager and frozen execution. Separate panels show batches of one and eight.](assets/cpu-latency.svg)
+
+INT8 reduced the saved state by **67.9%**. The ranges of warm process memory overlapped across three runs per format. Median peak memory includes loading and the PyTorch runtime. I used one seed and selected the checkpoint on the same validation split. There was no fresh test set or direct speed baseline against the unpruned model.
+
+**Implications for larger models.** A larger model could benefit more if linear projections dominate latency. I would measure prompt processing and cached token generation separately, including memory for the key–value cache. If activation outliers hurt quality, I would compare [SmoothQuant](https://proceedings.mlr.press/v202/xiao23c.html) as a calibration alternative.
+
+[Read the methods](benchmarks/README.md) · [View benchmark code](benchmarks/cpu.py) · [View plot script](figures/cpu.py)
+
 ## What transferred, and what remains open before scaling?
 
 On Tiny Shakespeare, paired pruning and dense packing worked at 932,369 parameters, **92.64% fewer** than the original 12,672,065. Original starting values helped when I held the mask fixed. The best result came from retaining learned weights. These measurements do not establish a faster-training winning ticket.

@@ -1,0 +1,74 @@
+# Post-training INT8 on CPU
+
+[Research overview](../README.md) · [Calibration and validation](cpu.py) · [Latency](runtime.py) · [Process memory](memory.py)
+
+## Checkpoint and calibration
+
+I calibrated the seed 42 Experiment 10 checkpoint using 128 evenly spaced, nonoverlapping training windows of 128 characters. The model inherited positions and was selected at its best validation epoch, 87. I evaluated 55,769 validation targets once each, excluding padding, and reported BPC. The SHA-256 check fixes the original corpus and the train/validation boundaries. Calibration uses fixed scales so that later characters cannot change earlier logits through a shared dynamic range. I changed the second half of a window and checked the first 64 outputs for exact equality.
+
+I applied static post-training INT8 to every linear layer after compression and final training, without fine-tuning. Weights use signed per-output-channel quantization. I calibrated activation scales from training minima and maxima, mapping the observed input range to codes 0–127 and the output range to 0–255. Projection outputs are dequantized. Layer normalization, attention products and nonlinearities remain FP32.
+
+I compared the reloaded FP32 and INT8 models over all validation targets. Within each format, the first eight inputs produced identical logits before and after saving. INT8 changed 2,837 of 55,769 top predictions. Correct predictions went from 32,151 to 32,062.
+
+## Forward latency
+
+On a shared Paperspace Xeon Gold 5315Y, I used Linux, PyTorch 2.1.1+cu121, CPU inference mode and the x86 engine. The first run used four-thread eager execution. The follow-up used one and four threads. I alternated formats on the same first preprocessed validation inputs per batch, with 10 warmups and 40 timed forwards per format. Median and nearest-rank p90 exclude I/O and compilation.
+
+I used `torch.jit.trace` followed by `torch.jit.freeze` with numeric optimizations disabled. I checked exact eager and frozen logit matches only on the first validation batches of 1 and 8, at fixed input geometry. The frozen models also reproduced the complete validation summary.
+
+**Milliseconds per batch · Speedup = median FP32 time / median INT8 time**
+
+| Threads | Execution | Batch | FP32 | INT8 | Speedup | FP32 p90 | INT8 p90 |
+| ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | Eager | 1 | 6.99 | 7.23 | 0.97× | 7.69 | 8.28 |
+| 1 | Eager | 8 | 60.49 | 58.50 | 1.03× | 65.37 | 64.08 |
+| 1 | Frozen | 1 | 5.57 | 4.48 | 1.24× | 5.86 | 4.93 |
+| 1 | Frozen | 8 | 49.17 | 44.81 | 1.10× | 52.78 | 48.06 |
+| 4 | Eager | 1 | 4.23 | 4.99 | 0.85× | 4.96 | 5.71 |
+| 4 | Eager | 8 | 25.16 | 24.23 | 1.04× | 27.78 | 28.01 |
+| 4 | Frozen | 1 | 3.27 | 2.88 | 1.14× | 3.76 | 3.37 |
+| 4 | Frozen | 8 | 17.13 | 15.36 | 1.12× | 19.43 | 17.76 |
+
+The table and [figure](../assets/cpu-latency.svg) use the [follow-up measurements](../results/runtime.json). The [first run](../results/cpu.json) includes a separate eager timing sample and one memory reading per format. All paired arrays list FP32 first and INT8 second.
+
+## Process memory
+
+For each format, I used three fresh Linux processes and recorded `VmRSS` from `/proc/self/status` after imports and again after ten eager forwards of eight zero inputs on four threads. `VmHWM` includes the load. These process measurements include runtime and allocator memory and do not isolate model RAM.
+
+**Median and range in MiB · [Three independent processes per format](../results/memory.json)**
+
+| Format | Before load | After warmup | Peak including load |
+| :--- | ---: | ---: | ---: |
+| FP32 | 337.0 (336.8–337.1) | 393.9 (371.6–399.3) | 402.8 (402.7–406.9) |
+| INT8 | 337.0 (337.0–337.1) | 381.6 (380.5–395.5) | 409.0 (408.0–410.7) |
+
+Warm RSS ranges overlapped across three processes. Peak RSS rose from 412,388–416,624 to 417,804–420,516 KiB, even as state storage fell from 3.85 to 1.23 MB.
+
+## Reproduction
+
+Weights stay outside Git. Reproduction requires the archived checkpoint with its matching SHA-256. CPU tests run without the checkpoint. Run from the repository root with an x86 PyTorch build. The memory study requires Linux.
+
+```sh
+python -m pip install -r requirements.txt
+python -m benchmarks.cpu --checkpoint checkpoints/final_best.pt --data data/input.txt --out checkpoints/cpu
+python -m benchmarks.runtime --folder checkpoints/cpu --data data/input.txt
+python -m benchmarks.memory --folder checkpoints/cpu
+```
+
+| Artifact | SHA-256 |
+| :--- | :--- |
+| Source checkpoint | `35fd52547fc134f18a5506d23a959b0008440527b76c3228bd780184fc62c4d2` |
+| Archived INT8 state | `519d79489b74ded9d93d46c02ef5c56fc19717e52051d1da3b9a20c4c76ca6ad` |
+
+To run the exported INT8 state on its own, place `language/int8.pt` from the private archive at `checkpoints/cpu/int8.pt`.
+
+```python
+import torch
+
+from benchmarks.cpu import load_export
+
+torch.backends.quantized.engine = "x86"
+model = load_export("checkpoints/cpu/int8.pt", int8=True)
+```
+
+[Rebuild the figure](../figures/cpu.py) with `python -m figures.cpu` using the plotting dependencies in [figures/plot.py](../figures/plot.py).
