@@ -1,4 +1,4 @@
-# Post-training INT8 on CPU
+# Post-training precision and CPU inference
 
 [Research overview](../README.md) · [Calibration and validation](cpu.py) · [Latency](runtime.py) · [Process memory](memory.py)
 
@@ -44,6 +44,25 @@ For each format, I used three fresh Linux processes and recorded `VmRSS` from `/
 
 Warm RSS ranges overlapped across three processes. Peak RSS rose from 412,388–416,624 to 417,804–420,516 KiB, even as state storage fell from 3.85 to 1.23 MB.
 
+## Precision comparison
+
+I independently converted the same trained FP32 checkpoint without fine-tuning. For CPU INT8, I quantized linear weights and activations statically with the x86 engine. FP16 stores floating state in half precision. INT4 and INT2 pack linear weights with unsigned affine min-max ranges including zero, in groups of 32 input weights per output row, with zero-padded tails, FP16 scales, and uint8 zero points. Other tensors remain unchanged. I decode INT4 and INT2 to FP32 for inference. Native FP16 runs in CUDA half precision.
+
+**55,769 validation targets · Seed 42 · Changed predictions relative to FP32 on the same device**
+
+| State and execution | MB | Correct | Accuracy | BPC | Changed |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| FP32 | 3.850 | 32,151 | 57.650% | 2.035383 | 0 |
+| FP16 · CUDA | 1.943 | 32,149 | 57.647% | 2.035389 | 44 |
+| FP16 · restored to FP32 | 1.943 | 32,147 | 57.643% | 2.035387 | 13 |
+| INT8 · x86 | 1.234 | 32,062 | 57.491% | 2.041302 | 2,837 |
+| INT4 | 0.793 | 31,961 | 57.310% | 2.051958 | 4,045 |
+| INT2 | 0.545 | 25,351 | 45.457% | 2.710281 | 21,681 |
+
+I measured INT8 validation on an Intel Xeon Gold 5315Y CPU with four threads and the x86 PyTorch engine. I measured the other plotted formats on an NVIDIA RTX A4000. The [figure](../assets/precision.svg) compares decimal state file sizes with validation quality for the same trained checkpoint. Sizes include padding, metadata and unconverted tensors. The FP16 rows use the same file. Restoring its weights to FP32 isolates the effect of rounding them before the forward pass. INT8 also quantizes activations, so this comparison changes more than weight precision alone.
+
+[GPU measurements](../results/precision.json) · [CPU measurements](../results/cpu.json) · [Conversion and evaluation](precision.py) · [Plot script](../figures/precision.py)
+
 ## Reproduction
 
 Weights stay outside Git. Reproduction requires the archived checkpoint with its matching SHA-256. CPU tests run without the checkpoint. Run from the repository root with an x86 PyTorch build. The memory study requires Linux.
@@ -58,9 +77,9 @@ python -m benchmarks.memory --folder checkpoints/cpu
 | Artifact | SHA-256 |
 | :--- | :--- |
 | Source checkpoint | `35fd52547fc134f18a5506d23a959b0008440527b76c3228bd780184fc62c4d2` |
-| Archived INT8 state | `519d79489b74ded9d93d46c02ef5c56fc19717e52051d1da3b9a20c4c76ca6ad` |
+| INT8 demo state | `519d79489b74ded9d93d46c02ef5c56fc19717e52051d1da3b9a20c4c76ca6ad` |
 
-To run the exported INT8 state on its own, place `language/int8.pt` from the private archive at `checkpoints/cpu/int8.pt`.
+To run the exported INT8 state on its own, place `int8.pt` from `shakespeare-int8-cpu.zip` at `checkpoints/cpu/int8.pt`.
 
 ```python
 import torch
@@ -72,3 +91,16 @@ model = load_export("checkpoints/cpu/int8.pt", int8=True)
 ```
 
 [Rebuild the figure](../figures/cpu.py) with `python -m figures.cpu` using the plotting dependencies in [figures/plot.py](../figures/plot.py).
+
+### Rebuild the precision comparison
+
+I use the precision script with `--device cpu` by default or `--device cuda` for A4000 measurements. Both run FP32 and decoded FP16, INT4, and INT2 in FP32. CUDA additionally measures native FP16. INT8 is separate. Use a new output directory and the original FP32 checkpoint. File sizes can vary with the PyTorch version.
+
+```sh
+python -m benchmarks.precision --checkpoint checkpoints/final_best.pt --data data/input.txt --device cuda --out checkpoints/precision
+python -m figures.precision
+```
+
+### Run the INT8 demo
+
+The optional `--benchmark` reports median eager latency over 40 forward passes after 10 warmups on four CPU threads. It times one fixed 128-character window, excluding generation. The demo checks the SHA-256 of `int8.pt` before loading its tensors. [Demo source](../demo.py)

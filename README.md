@@ -177,11 +177,23 @@ For one window, INT8 was slower in eager execution. Freezing both models for inf
 
 ![Median forward latency at four threads compares FP32 and INT8 in eager and frozen execution. Separate panels show batches of one and eight.](assets/cpu-latency.svg)
 
-INT8 reduced the saved state by **67.9%**. The ranges of warm process memory overlapped across three runs per format. Median peak memory includes loading and the PyTorch runtime. I used one seed and selected the checkpoint on the same validation split. There was no fresh test set or direct speed baseline against the unpruned model.
+INT8 reduced the saved state by **67.9%**. The process already used about 337 MiB before loading. Restoring the INT8 state briefly creates FP32 tensors. Peak process memory includes these temporary allocations, the runtime and inference. Warm memory ranges overlapped across three runs per format. I used one seed and selected the checkpoint on the same validation split. There was no fresh test set or direct speed baseline against the unpruned model.
 
 **Implications for larger models.** A larger model could benefit more if linear projections dominate latency. I would measure prompt processing and cached token generation separately, including memory for the key–value cache. If activation outliers hurt quality, I would compare [SmoothQuant](https://proceedings.mlr.press/v202/xiao23c.html) as a calibration alternative.
 
 [Read the methods](benchmarks/README.md) · [View benchmark code](benchmarks/cpu.py) · [View plot script](figures/cpu.py)
+
+## How does lower precision affect character prediction?
+
+I converted the same trained FP32 model independently to each format without fine-tuning. I ran static INT8 on the Xeon CPU and the other formats on an RTX A4000. FP16 ran in half precision. For **INT4 and INT2**, I packed the linear weights and restored them to FP32 before inference.
+
+![Saved model size and bits per character. FP32 uses 3.85 MB at 2.0354 BPC, FP16 1.94 MB at 2.0354, INT8 1.23 MB at 2.0413, INT4 0.79 MB at 2.0520 and INT2 0.55 MB at 2.7103.](assets/precision.svg)
+
+At **0.79 MB**, INT4 increased validation loss from 2.0354 to 2.0520 bits per character. INT2 saved another 0.25 MB, but loss rose to **2.7103**. I selected this checkpoint on the same validation split, so the comparison needs confirmation on independent data.
+
+The packed formats measure storage and validation quality. To test speed and memory on larger models, I would benchmark kernels that operate directly on the packed weights.
+
+[Precision methods](benchmarks/README.md#precision-comparison) · [Measurements](results/precision.json) · [INT8 measurements](results/cpu.json) · [Plot script](figures/precision.py)
 
 ## What transferred, and what remains open before scaling?
 
@@ -201,6 +213,19 @@ Python 3.10+ · CPU · [PyTorch](requirements.txt)
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
+
+## Try the text generator
+
+INT8 demo · `shakespeare-int8-cpu.zip` · [Python source](demo.py)
+
+The ZIP includes the model definition, trained INT8 weights and loader. No training data or GPU is required. Extract the ZIP and open a terminal in the folder containing `demo.py`. Use Python 3.10+ and a PyTorch build with the **x86 CPU** engine.
+
+```sh
+python -m pip install -r requirements.txt
+python demo.py --benchmark
+```
+
+Run `python demo.py` to continue a line from `ROMEO:`. The model samples one character at a time from the [Tiny Shakespeare](https://github.com/karpathy/char-rnn/tree/master/data/tinyshakespeare) alphabet using up to 128 characters of context, temperature 0.8 and seed 42 by default. Try `python demo.py --prompt "JULIET:" --length 200 --seed 42`.
 
 ---
 

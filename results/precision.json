@@ -1,0 +1,40 @@
+{
+  "device": "NVIDIA RTX A4000",
+  "torch": "2.1.1+cu121",
+  "group": 32,
+  "source_sha256": "35fd52547fc134f18a5506d23a959b0008440527b76c3228bd780184fc62c4d2",
+  "bytes": {
+    "fp32": 3849912,
+    "fp16": 1942776,
+    "int4": 792669,
+    "int2": 545309
+  },
+  "targets": 55769,
+  "quality": {
+    "fp32": {
+      "correct": 32151,
+      "changes": 0,
+      "bpc": 2.03538283
+    },
+    "fp16": {
+      "correct": 32147,
+      "changes": 13,
+      "bpc": 2.03538654
+    },
+    "int4": {
+      "correct": 31961,
+      "changes": 4045,
+      "bpc": 2.05195806
+    },
+    "int2": {
+      "correct": 25351,
+      "changes": 21681,
+      "bpc": 2.71028112
+    },
+    "fp16_native": {
+      "correct": 32149,
+      "changes": 44,
+      "bpc": 2.03538922
+    }
+  }
+}
