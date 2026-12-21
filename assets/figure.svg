@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="316" viewBox="0 0 1000 316" role="img" aria-labelledby="t d" font-family="Inter, -apple-system, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<style>.c0{fill:#f0eeea}.c1{fill:#c0643f;fill-opacity:0.85}.c2{fill:#5f7d66}.c3{fill:#5f7d66;fill-opacity:0.9}.c4{fill:#5f7d66;fill-opacity:0.4}.c5{font-family:'SF Mono', Menlo, Consolas, monospace;font-size:11px;fill:#77726a;text-anchor:middle}.c6{font-family:'SF Mono', Menlo, Consolas, monospace;font-size:11px;fill:#77726a;text-anchor:end}.c7{fill:#5f7d66;fill-opacity:1.00}.c8{font-size:11px;fill:#77726a;text-anchor:middle}.c9{fill:#5f7d66;fill-opacity:0.85}.c10{fill:#5f7d66;fill-opacity:0.5}.c11{font-size:12px;fill:#77726a}.c12{stroke:#ece9e4}.c13{font-size:14px;font-weight:600;fill:#2b2925}.c14{fill:#77726a;font-weight:500}.c15{fill:#f7e3d9;stroke:#c0643f;stroke-width:1.2px;stroke-dasharray:3 2}.c16{fill:#5f7d66;fill-opacity:0.75}.c17{fill:#5f7d66;fill-opacity:0.55}.c18{font-size:10.5px;fill:#77726a;text-anchor:middle}.c19{fill:#9a948a}.c20{fill:none;stroke:#77726a;stroke-width:1px}.c21{fill:#c0643f}.c22{stroke:#d8d3ca;stroke-dasharray:3 3}.c23{fill:#5f7d66;fill-opacity:0.33}.c24{fill:#5f7d66;fill-opacity:0.41}.c25{fill:#5f7d66;fill-opacity:0.40}.c26{fill:none;stroke:#5f7d66;stroke-width:2px}.c27{fill:none;stroke:#9a948a;stroke-width:2px;stroke-dasharray:5 3}.c28{fill:none;stroke:#c0643f;stroke-width:1px}.c29{fill:#5f7d66;fill-opacity:0.7}.c30{fill:#5f7d66;fill-opacity:0.65}.c31{font-size:11px;fill:#2b2925}</style>
+<title id="t">Causal transformer pruning</title>
+<desc id="d">Four panels. (a) A causal attention mask over the characters p r u n e d. (b) Sinusoidal positional dimensions are pruned in sine and cosine pairs. (c) Units are ranked by L1 or Taylor score and the weights are packed into a smaller matrix. (d) Loss over training with three cuts, comparing rewinding with continued training.</desc>
+<rect x="0.5" y="0.5" width="999" height="315" rx="12" fill="#ffffff" stroke="#e2ded7"/>
+<line x1="256" y1="28" x2="256" y2="262" class="c12"/>
+<line x1="500" y1="28" x2="500" y2="262" class="c12"/>
+<line x1="744" y1="28" x2="744" y2="262" class="c12"/>
+<text x="24" y="40" class="c13"><tspan class="c14">(a)</tspan> Causal attention</text>
+<text x="24" y="58" class="c11">Predict the next character</text>
+<text x="268" y="40" class="c13"><tspan class="c14">(b)</tspan> Residual pairs</text>
+<text x="268" y="58" class="c11">Inherit sine and cosine</text>
+<text x="512" y="40" class="c13"><tspan class="c14">(c)</tspan> Rank and pack</text>
+<text x="512" y="58" class="c11">L1 or Taylor score</text>
+<text x="756" y="40" class="c13"><tspan class="c14">(d)</tspan> Retrain after each cut</text>
+<text x="756" y="58" class="c11">Fresh AdamW state</text>
+<text x="81.0" y="86" class="c5">p</text>
+<text x="105.0" y="86" class="c5">r</text>
+<text x="129.0" y="86" class="c5">u</text>
+<text x="153.0" y="86" class="c5">n</text>
+<text x="177.0" y="86" class="c5">e</text>
+<text x="201.0" y="86" class="c5">d</text>
+<text x="62" y="109" class="c6">p</text>
+<rect x="70" y="94" width="22" height="22" rx="2" class="c7"/>
+<rect x="94" y="94" width="22" height="22" rx="2" class="c0"/>
+<rect x="118" y="94" width="22" height="22" rx="2" class="c0"/>
+<rect x="142" y="94" width="22" height="22" rx="2" class="c0"/>
+<rect x="166" y="94" width="22" height="22" rx="2" class="c0"/>
+<rect x="190" y="94" width="22" height="22" rx="2" class="c0"/>
+<text x="62" y="133" class="c6">r</text>
+<rect x="70" y="118" width="22" height="22" rx="2" fill="#5f7d66" fill-opacity="0.61"/>
+<rect x="94" y="118" width="22" height="22" rx="2" class="c7"/>
+<rect x="118" y="118" width="22" height="22" rx="2" class="c0"/>
+<rect x="142" y="118" width="22" height="22" rx="2" class="c0"/>
+<rect x="166" y="118" width="22" height="22" rx="2" class="c0"/>
+<rect x="190" y="118" width="22" height="22" rx="2" class="c0"/>
+<text x="62" y="157" class="c6">u</text>
+<rect x="70" y="142" width="22" height="22" rx="2" fill="#5f7d66" fill-opacity="0.50"/>
+<rect x="94" y="142" width="22" height="22" rx="2" fill="#5f7d66" fill-opacity="0.66"/>
+<rect x="118" y="142" width="22" height="22" rx="2" class="c7"/>
+<rect x="142" y="142" width="22" height="22" rx="2" class="c0"/>
+<rect x="166" y="142" width="22" height="22" rx="2" class="c0"/>
+<rect x="190" y="142" width="22" height="22" rx="2" class="c0"/>
+<text x="62" y="181" class="c6">n</text>
+<rect x="70" y="166" width="22" height="22" rx="2" class="c23"/>
+<rect x="94" y="166" width="22" height="22" rx="2" class="c24"/>
+<rect x="118" y="166" width="22" height="22" rx="2" fill="#5f7d66" fill-opacity="0.58"/>
+<rect x="142" y="166" width="22" height="22" rx="2" class="c7"/>
+<rect x="166" y="166" width="22" height="22" rx="2" class="c0"/>
+<rect x="190" y="166" width="22" height="22" rx="2" class="c0"/>
+<text x="62" y="205" class="c6">e</text>
+<rect x="70" y="190" width="22" height="22" rx="2" class="c23"/>
+<rect x="94" y="190" width="22" height="22" rx="2" class="c24"/>
+<rect x="118" y="190" width="22" height="22" rx="2" fill="#5f7d66" fill-opacity="0.37"/>
+<rect x="142" y="190" width="22" height="22" rx="2" fill="#5f7d66" fill-opacity="0.79"/>
+<rect x="166" y="190" width="22" height="22" rx="2" class="c7"/>
+<rect x="190" y="190" width="22" height="22" rx="2" class="c0"/>
+<text x="62" y="229" class="c6">d</text>
+<rect x="70" y="214" width="22" height="22" rx="2" fill="#5f7d66" fill-opacity="0.28"/>
+<rect x="94" y="214" width="22" height="22" rx="2" class="c25"/>
+<rect x="118" y="214" width="22" height="22" rx="2" fill="#5f7d66" fill-opacity="0.52"/>
+<rect x="142" y="214" width="22" height="22" rx="2" class="c25"/>
+<rect x="166" y="214" width="22" height="22" rx="2" fill="#5f7d66" fill-opacity="0.76"/>
+<rect x="190" y="214" width="22" height="22" rx="2" class="c7"/>
+<text x="141" y="254" class="c8">query i attends to keys j ≤ i</text>
+<line x1="274" y1="120" x2="482" y2="120" stroke="#e2ded7"/>
+<path d="M274 120 L278.3 116.9 L282.7 113.8 L287 110.8 L291.3 108 L295.7 105.4 L300 103 L304.3 101 L308.7 99.2 L313 97.8 L317.3 96.8 L321.7 96.2 L326 96 L330.3 96.2 L334.7 96.8 L339 97.8 L343.3 99.2 L347.7 101 L352 103 L356.3 105.4 L360.7 108 L365 110.8 L369.3 113.8 L373.7 116.9 L378 120 L382.3 123.1 L386.7 126.2 L391 129.2 L395.3 132 L399.7 134.6 L404 137 L408.3 139 L412.7 140.8 L417 142.2 L421.3 143.2 L425.7 143.8 L430 144 L434.3 143.8 L438.7 143.2 L443 142.2 L447.3 140.8 L451.7 139 L456 137 L460.3 134.6 L464.7 132 L469 129.2 L473.3 126.2 L477.7 123.1 L482 120" class="c26"/>
+<path d="M274 96 L278.3 96.2 L282.7 96.8 L287 97.8 L291.3 99.2 L295.7 101 L300 103 L304.3 105.4 L308.7 108 L313 110.8 L317.3 113.8 L321.7 116.9 L326 120 L330.3 123.1 L334.7 126.2 L339 129.2 L343.3 132 L347.7 134.6 L352 137 L356.3 139 L360.7 140.8 L365 142.2 L369.3 143.2 L373.7 143.8 L378 144 L382.3 143.8 L386.7 143.2 L391 142.2 L395.3 140.8 L399.7 139 L404 137 L408.3 134.6 L412.7 132 L417 129.2 L421.3 126.2 L425.7 123.1 L430 120 L434.3 116.9 L438.7 113.8 L443 110.8 L447.3 108 L451.7 105.4 L456 103 L460.3 101 L464.7 99.2 L469 97.8 L473.3 96.8 L477.7 96.2 L482 96" class="c27"/>
+<text x="326" y="89" font-size="11" fill="#5f7d66" text-anchor="middle">sin</text>
+<text x="378" y="159" font-size="11" fill="#9a948a" text-anchor="middle">cos</text>
+<rect x="283" y="180" width="14" height="30" rx="2" class="c2"/>
+<rect x="299" y="180" width="14" height="30" rx="2" class="c19"/>
+<path d="M283 216v4h30v-4" class="c20"/>
+<rect x="323" y="180" width="14" height="30" rx="2" class="c15"/>
+<rect x="339" y="180" width="14" height="30" rx="2" class="c15"/>
+<path d="M323 216v4h30v-4" class="c28"/>
+<rect x="363" y="180" width="14" height="30" rx="2" class="c2"/>
+<rect x="379" y="180" width="14" height="30" rx="2" class="c19"/>
+<path d="M363 216v4h30v-4" class="c20"/>
+<rect x="403" y="180" width="14" height="30" rx="2" class="c15"/>
+<rect x="419" y="180" width="14" height="30" rx="2" class="c15"/>
+<path d="M403 216v4h30v-4" class="c28"/>
+<rect x="443" y="180" width="14" height="30" rx="2" class="c2"/>
+<rect x="459" y="180" width="14" height="30" rx="2" class="c19"/>
+<path d="M443 216v4h30v-4" class="c20"/>
+<text x="378.0" y="254" class="c8">pairs are kept or pruned together</text>
+<rect x="533.5" y="84" width="16" height="62" rx="2" class="c2"/>
+<rect x="556.5" y="92" width="16" height="54" rx="2" class="c2"/>
+<rect x="579.5" y="99" width="16" height="47" rx="2" class="c2"/>
+<rect x="602.5" y="105" width="16" height="41" rx="2" class="c2"/>
+<rect x="625.5" y="111" width="16" height="35" rx="2" class="c2"/>
+<rect x="648.5" y="125" width="16" height="21" rx="2" class="c21"/>
+<rect x="671.5" y="131" width="16" height="15" rx="2" class="c21"/>
+<rect x="694.5" y="137" width="16" height="9" rx="2" class="c21"/>
+<line x1="529.5" y1="146" x2="714.5" y2="146" stroke="#a39d93"/>
+<line x1="529.5" y1="118" x2="714.5" y2="118" stroke="#77726a" stroke-dasharray="4 3"/>
+<text x="710.5" y="113" font-size="10.5" fill="#77726a" text-anchor="end">threshold</text>
+<text x="622.0" y="164" class="c8">units sorted by score</text>
+<rect x="525.5" y="184" width="9" height="9" rx="1.5" class="c3"/>
+<rect x="536.5" y="184" width="9" height="9" rx="1.5" class="c1"/>
+<rect x="547.5" y="184" width="9" height="9" rx="1.5" class="c16"/>
+<rect x="558.5" y="184" width="9" height="9" rx="1.5" class="c4"/>
+<rect x="569.5" y="184" width="9" height="9" rx="1.5" class="c1"/>
+<rect x="580.5" y="184" width="9" height="9" rx="1.5" class="c9"/>
+<rect x="591.5" y="184" width="9" height="9" rx="1.5" class="c1"/>
+<rect x="602.5" y="184" width="9" height="9" rx="1.5" class="c29"/>
+<rect x="525.5" y="195" width="9" height="9" rx="1.5" class="c4"/>
+<rect x="536.5" y="195" width="9" height="9" rx="1.5" class="c1"/>
+<rect x="547.5" y="195" width="9" height="9" rx="1.5" class="c9"/>
+<rect x="558.5" y="195" width="9" height="9" rx="1.5" class="c10"/>
+<rect x="569.5" y="195" width="9" height="9" rx="1.5" class="c1"/>
+<rect x="580.5" y="195" width="9" height="9" rx="1.5" class="c3"/>
+<rect x="591.5" y="195" width="9" height="9" rx="1.5" class="c1"/>
+<rect x="602.5" y="195" width="9" height="9" rx="1.5" class="c16"/>
+<rect x="525.5" y="206" width="9" height="9" rx="1.5" class="c10"/>
+<rect x="536.5" y="206" width="9" height="9" rx="1.5" class="c1"/>
+<rect x="547.5" y="206" width="9" height="9" rx="1.5" class="c3"/>
+<rect x="558.5" y="206" width="9" height="9" rx="1.5" class="c17"/>
+<rect x="569.5" y="206" width="9" height="9" rx="1.5" class="c1"/>
+<rect x="580.5" y="206" width="9" height="9" rx="1.5" class="c4"/>
+<rect x="591.5" y="206" width="9" height="9" rx="1.5" class="c1"/>
+<rect x="602.5" y="206" width="9" height="9" rx="1.5" class="c9"/>
+<rect x="525.5" y="217" width="9" height="9" rx="1.5" class="c17"/>
+<rect x="536.5" y="217" width="9" height="9" rx="1.5" class="c1"/>
+<rect x="547.5" y="217" width="9" height="9" rx="1.5" class="c4"/>
+<rect x="558.5" y="217" width="9" height="9" rx="1.5" class="c30"/>
+<rect x="569.5" y="217" width="9" height="9" rx="1.5" class="c1"/>
+<rect x="580.5" y="217" width="9" height="9" rx="1.5" class="c10"/>
+<rect x="591.5" y="217" width="9" height="9" rx="1.5" class="c1"/>
+<rect x="602.5" y="217" width="9" height="9" rx="1.5" class="c3"/>
+<path d="M625.5 205h20" stroke="#77726a" stroke-width="1.5" fill="none"/>
+<path d="M645.5 201l6 4-6 4z" fill="#77726a"/>
+<text x="638.5" y="197" class="c18">pack</text>
+<rect x="665.5" y="184" width="9" height="9" rx="1.5" class="c3"/>
+<rect x="676.5" y="184" width="9" height="9" rx="1.5" class="c16"/>
+<rect x="687.5" y="184" width="9" height="9" rx="1.5" class="c4"/>
+<rect x="698.5" y="184" width="9" height="9" rx="1.5" class="c9"/>
+<rect x="709.5" y="184" width="9" height="9" rx="1.5" class="c29"/>
+<rect x="665.5" y="195" width="9" height="9" rx="1.5" class="c4"/>
+<rect x="676.5" y="195" width="9" height="9" rx="1.5" class="c9"/>
+<rect x="687.5" y="195" width="9" height="9" rx="1.5" class="c10"/>
+<rect x="698.5" y="195" width="9" height="9" rx="1.5" class="c3"/>
+<rect x="709.5" y="195" width="9" height="9" rx="1.5" class="c16"/>
+<rect x="665.5" y="206" width="9" height="9" rx="1.5" class="c10"/>
+<rect x="676.5" y="206" width="9" height="9" rx="1.5" class="c3"/>
+<rect x="687.5" y="206" width="9" height="9" rx="1.5" class="c17"/>
+<rect x="698.5" y="206" width="9" height="9" rx="1.5" class="c4"/>
+<rect x="709.5" y="206" width="9" height="9" rx="1.5" class="c9"/>
+<rect x="665.5" y="217" width="9" height="9" rx="1.5" class="c17"/>
+<rect x="676.5" y="217" width="9" height="9" rx="1.5" class="c4"/>
+<rect x="687.5" y="217" width="9" height="9" rx="1.5" class="c30"/>
+<rect x="698.5" y="217" width="9" height="9" rx="1.5" class="c10"/>
+<rect x="709.5" y="217" width="9" height="9" rx="1.5" class="c3"/>
+<text x="568.5" y="242" class="c8">8 units</text>
+<text x="692" y="242" class="c8">5 units</text>
+<line x1="836.2" y1="86" x2="836.2" y2="226" class="c22"/>
+<text x="836.2" y="80" class="c18">cut 1</text>
+<line x1="884.7" y1="86" x2="884.7" y2="226" class="c22"/>
+<text x="884.7" y="80" class="c18">cut 2</text>
+<line x1="933.2" y1="86" x2="933.2" y2="226" class="c22"/>
+<text x="933.2" y="80" class="c18">cut 3</text>
+<path d="M774 86V226H976" fill="none" stroke="#a39d93"/>
+<text x="768" y="156.0" transform="rotate(-90 768 156.0)" class="c8">loss</text>
+<text x="976" y="240" font-size="11" fill="#77726a" text-anchor="end">steps</text>
+<path d="M778 100.4 L781.6 124.9 L785.3 144.3 L788.9 159.6 L792.5 171.7 L796.2 181.3 L799.8 188.9 L803.5 194.9 L807.1 199.6 L810.7 203.4 L814.4 206.4 L818 208.7 L821.6 210.6 L825.3 212.1 L828.9 213.2 L832.6 214.1 L836.2 214.9" fill="none" stroke="#2b2925" stroke-width="2"/>
+<path d="M836.2 214.9 L836.2 139.5 L839.7 161.2 L843.1 176.4 L846.6 187 L850.1 194.4 L853.5 199.6 L857 203.3 L860.5 205.8 L863.9 207.6 L867.4 208.9 L870.8 209.7 L874.3 210.3 L877.8 210.8 L881.2 211.1 L884.7 211.3 L884.7 140.9 L888.2 160.9 L891.6 174.9 L895.1 184.7 L898.6 191.6 L902 196.4 L905.5 199.8 L909 202.1 L912.4 203.7 L915.9 204.9 L919.3 205.7 L922.8 206.3 L926.3 206.7 L929.7 206.9 L933.2 207.1 L933.2 136.8 L936 153.3 L938.7 165.8 L941.5 175.1 L944.3 182.1 L947.1 187.4 L949.8 191.4 L952.6 194.4 L955.4 196.6 L958.1 198.3 L960.9 199.6 L963.7 200.5 L966.5 201.2 L969.2 201.8 L972 202.2" class="c26"/>
+<path d="M836.2 214.9 L836.2 191.4 L839.7 199.5 L843.1 204.4 L846.6 207.4 L850.1 209.1 L853.5 210.2 L857 210.8 L860.5 211.2 L863.9 211.4 L867.4 211.6 L870.8 211.6 L874.3 211.7 L877.8 211.7 L881.2 211.7 L884.7 211.7 L884.7 184.9 L888.2 194 L891.6 199.4 L895.1 202.7 L898.6 204.6 L902 205.8 L905.5 206.5 L909 206.9 L912.4 207.2 L915.9 207.3 L919.3 207.4 L922.8 207.5 L926.3 207.5 L929.7 207.5 L933.2 207.6 L933.2 174.1 L936 183.9 L938.7 190.4 L941.5 194.8 L944.3 197.7 L947.1 199.6 L949.8 200.9 L952.6 201.7 L955.4 202.3 L958.1 202.6 L960.9 202.9 L963.7 203.1 L966.5 203.2 L969.2 203.2 L972 203.3" class="c27"/>
+<line x1="774" y1="250" x2="792" y2="250" stroke="#5f7d66" stroke-width="2"/>
+<text x="798" y="254" class="c31">rewind</text>
+<line x1="858" y1="250" x2="876" y2="250" stroke="#9a948a" stroke-width="2" stroke-dasharray="5 3"/>
+<text x="882" y="254" class="c31">continue</text>
+<line x1="24" y1="276" x2="976" y2="276" class="c12"/>
+<text x="24" y="298" class="c11"><tspan font-weight="600" fill="#2b2925">Figure 1.</tspan> What happens inside one cut, and how training recovers after it. Terracotta marks pruned units.</text>
+</svg>
