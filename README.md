@@ -133,7 +133,9 @@ L1 throughout gave the lowest mean loss and won on all three seeds, even after I
 
 In Experiment 10, I compared rewinding all surviving weights after each cut with keeping their trained values. Both approaches restarted AdamW. I inherited the surviving position columns in all four cases.
 
-![Causal attention and paired residual channels feed three pruning rounds. L1 or Taylor selects groups, followed by rewinding or continued training with a fresh optimizer.](assets/architecture.svg)
+![Causal attention and paired residual channels feed three pruning rounds. L1 or Taylor selects groups, followed by rewinding or continued training with a fresh optimizer.](assets/architecture.svg) 
+
+![One cut step by step: causal attention, sine and cosine pairs, rank and pack with L1 or Taylor, then rewind or continue training with a fresh optimizer.](assets/figure.svg)
 
 **Mean best validation BPC · Experiments 8–10**
 
